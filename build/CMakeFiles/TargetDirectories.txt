@@ -1,0 +1,5 @@
+/home/misha/Detector/build/CMakeFiles/simple_detector.dir
+/home/misha/Detector/build/CMakeFiles/simple_detector_test.dir
+/home/misha/Detector/build/CMakeFiles/test.dir
+/home/misha/Detector/build/CMakeFiles/edit_cache.dir
+/home/misha/Detector/build/CMakeFiles/rebuild_cache.dir
