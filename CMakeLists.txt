@@ -1,7 +1,7 @@
 
 cmake_minimum_required(VERSION 3.6)
 project(detecotor LANGUAGES CXX)
-
+add_subdirectory(./extern/logger-ifaces/)
 
 enable_testing()
 
@@ -18,6 +18,7 @@ target_include_directories(simple_detector PUBLIC
 
 add_executable(simple_detector_test test/test.cpp)
 target_link_libraries(simple_detector PUBLIC fftw3)
+target_link_libraries(simple_detector PUBLIC sdrlogger)
 target_link_libraries(simple_detector_test PUBLIC simple_detector)
 target_link_libraries(simple_detector_test PRIVATE
         GTest::gtest GTest::gmock GTest::gtest_main )

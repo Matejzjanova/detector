@@ -1,0 +1,3 @@
+[submodule "extern/logger-ifaces"]
+	path = extern/logger-ifaces
+	url = git@github.com:Matejzjanova/logger-ifaces.git

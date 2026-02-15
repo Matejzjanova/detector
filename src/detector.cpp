@@ -1,4 +1,5 @@
 #include "../include/detector/detector.h"
+#include "sdrlogger/sdrlogger.h"
 #include <algorithm>
 #include <complex>
 #include <cstddef>
@@ -7,20 +8,30 @@
 #include <iostream>
 #include <iterator>
 #include <vector>
+
+BaseLogger &logger = BaseLogger::get();
+
 double *do_fft(std::complex<double> *time_dimesion_set, size_t N) {
-  std::cout << "In do_fft" << std::endl;
+
+  logger.init5Levels();
+  logger.setLogLevel("ERROR");
+  logger("DEBUG") << "In do_fft" << "\n";
+
   std::complex<double> *in, *out = nullptr;
   in = time_dimesion_set;
   out = new std::complex<double>[N];
   double *out_power = new double[N];
-  std::cout << "Create all arrays" << std::endl;
+
+  logger("DEBUG") << "Create all arrays" << "\n";
+
   static fftw_plan p;
   p = fftw_plan_dft_1d(N, reinterpret_cast<fftw_complex *>(in),
                        reinterpret_cast<fftw_complex *>(out), FFTW_FORWARD,
                        FFTW_ESTIMATE);
-  std::cout << "Create plan" << std::endl;
+  logger("DEBUG") << "Create plan" << "\n";
   fftw_execute(p);
-  std::cout << "Execute plan" << std::endl;
+
+  logger("DEBUG") << "Execute plan" << "\n";
 
   for (size_t i = 0; i < N - 1; i++) {
     out_power[i] = std::pow(std::abs(out[i]) / N, 2);
@@ -39,20 +50,20 @@ detected_signal *find_signal_stack(double *out_power, size_t N,
   double treshhold =
       *std::min(out_power, (out_power + N)) * std::pow(10, 0.1 * treshhold_dB);
 
-  std::cout << "min_power=" << *std::min(out_power, (out_power + N))
-            << std::endl;
-  std::cout << "treshhold=" << treshhold << std::endl;
-  std::cout << "treshhold_dB=" << treshhold_dB << std::endl;
+  logger("DEBUG") << "min_power=" << *std::min(out_power, (out_power + N))
+                  << "\n";
+  logger("DEBUG") << "treshhold_dB=" << treshhold_dB << "\n";
+  logger("DEBUG") << "treshhold=" << treshhold << "\n";
   bool signal_found = false;
 
   detected_signal *signal = new detected_signal();
 
   for (size_t i = 0; i < N - 1; i++) {
-    // std::cout << "power=" << out_power[i] << std::endl;
+    // logger("DEBUG") << "power=" << out_power[i] << "\n";
     if (out_power[i] > treshhold && signal_found == false) {
-      std::cout << "smth found with power=" << out_power[i] << std::endl;
+      logger("INFO") << "smth found with power=" << out_power[i] << "\n";
       signal->borders.first = i;
-      std::cout << "borders.first=" << i << std::endl;
+      logger("INFO") << "borders.first=" << int(i) << "\n";
       signal_found = true;
     }
     if (out_power[i] < treshhold && signal_found == true) {
@@ -60,18 +71,18 @@ detected_signal *find_signal_stack(double *out_power, size_t N,
     if (signal_found == true && i + 1 == N - 1) {
 
       signal->borders.second = i;
-      std::cout << "borders.second=" << i << std::endl;
+      logger("INFO") << "borders.second=" << int(i) << "\n";
       signal_found = false;
 
       if ((signal->borders.second - signal->borders.first) * 2 /
               (signal->borders.first + signal->borders.second) <
           band) {
         signal->is_wideband = false;
-        std::cout << "isnt wide" << std::endl;
+        logger("DEBUG") << "isnt wide" << "\n";
         return signal;
       } else {
         signal->is_wideband = true;
-        std::cout << "is wide" << std::endl;
+        logger("DEBUG") << "is wide" << "\n";
         return signal;
       }
     }
@@ -81,7 +92,7 @@ detected_signal *find_signal_stack(double *out_power, size_t N,
 
 std::vector<detected_signal *> find_signals(double *power, size_t N,
                                             double treshhold_dB, double band) {
-  std::cout << "in find_signals" << std::endl;
+  logger("DEBUG") << "in find_signals" << "\n";
   std::vector<detected_signal *> result;
   double *current_power = power;
   size_t current_N = N;
@@ -93,32 +104,32 @@ std::vector<detected_signal *> find_signals(double *power, size_t N,
   detected_signal *signal;
 
   while (signal != nullptr) {
-    std::cout << "current_N=" << current_N << std::endl;
-    std::cout << "offset=" << offset << std::endl;
-    std::cout << "in loop" << std::endl;
+    logger("DEBUG") << "current_N=" << int(current_N) << "\n";
+    logger("DEBUG") << "offset=" << int(offset) << "\n";
+    logger("DEBUG") << "in loop" << "\n";
 
     signal = find_signal_stack(current_power, current_N, current_treshhold,
                                band, nullptr);
     if (signal != nullptr) {
-      std::cout << "store signal" << "\n\n\n" << std::endl;
+      logger("DEBUG") << "store signal" << "\n\n\n" << "\n";
       result.push_back(signal);
       width = signal->borders.second - signal->borders.first;
       offset = signal->borders.second;
       current_power += offset;
       current_N -= offset;
     } else {
-      std::cout << "nullptr signal, end of arr" << std::endl;
+      logger("DEBUG") << "nullptr signal, end of arr" << "\n";
     }
   }
   for (auto i : result) {
-    std::cout << "wideband processing" << std::endl;
+    logger("INFO") << "wideband processing" << "\n";
     if (i->is_wideband) {
 
-      std::cout << "signal=" << i << " is wide" << std::endl;
+      // logger("DEBUG") << "signal with width =" <<  << " is wide" << "\n";
       auto inter_result = find_signals(power + i->borders.first,
                                        i->borders.second - i->borders.first,
                                        treshhold_dB * 5, band);
-      std::cout << "concat vecs" << std::endl;
+      logger("DEBUG") << "concat vecs" << "\n";
       result.insert(result.end(), inter_result.begin(), inter_result.end());
     }
   }
