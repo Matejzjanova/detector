@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <complex>
+#include <cstddef>
 #include <fstream>
 #include <gtest/gtest.h>
 #include <ostream>
@@ -14,6 +15,10 @@ public:
 
   std::complex<double> *modRect;
   std::vector<detected_signal *> signals;
+
+  std::fstream in;
+
+  size_t _2_n = pow(2, 14);
 
   TestDetector() {
     rect = new std::complex<double>[256];
@@ -36,7 +41,20 @@ public:
     for (int i = 0; i != 56; i++) {
       modRect[i] = 10;
     }
+
+    in.open("test.raw");
+    radioSpertrumFloat = new std::complex<float>[_2_n];
+    in.read(reinterpret_cast<char *>(radioSpertrumFloat),
+            _2_n * sizeof(std::complex<float>));
+
+    in.close();
+
+    radioSpertrumDouble = new std::complex<double>[_2_n];
+    std::copy(radioSpertrumFloat, radioSpertrumFloat + _2_n,
+              radioSpertrumDouble);
   }
+  std::complex<float> *radioSpertrumFloat;
+  std::complex<double> *radioSpertrumDouble;
 };
 
 TEST_F(TestDetector, testSink) {
@@ -61,4 +79,12 @@ TEST_F(TestDetector, testModSink) {
 
 TEST_F(TestDetector, testDetect) {
   ASSERT_NO_THROW(signals = find_signals((double *)small, 32, 10, 1000));
+}
+
+TEST_F(TestDetector, testRadioSpectrum) {
+  ASSERT_NO_THROW(result = do_fft(radioSpertrumDouble, _2_n));
+  std::fstream out("radioSpectrum.bin", std::ios::out);
+  out.write(reinterpret_cast<char *>(result), _2_n * sizeof(double));
+  out.close();
+  ASSERT_NO_THROW(signals = find_signals(result, _2_n, 2, 0.5));
 }

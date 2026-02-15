@@ -1,9 +1,11 @@
 #include "../include/detector/detector.h"
+#include <algorithm>
 #include <complex>
 #include <cstddef>
 #include <cstdlib>
 #include <fftw3.h>
 #include <iostream>
+#include <iterator>
 #include <vector>
 double *do_fft(std::complex<double> *time_dimesion_set, size_t N) {
   std::cout << "In do_fft" << std::endl;
@@ -23,6 +25,10 @@ double *do_fft(std::complex<double> *time_dimesion_set, size_t N) {
   for (size_t i = 0; i < N - 1; i++) {
     out_power[i] = std::pow(std::abs(out[i]) / N, 2);
   }
+  std::rotate(out_power, out_power + N / 2, out_power + N);
+
+  std::fill(out_power + N / 2 - 5, out_power + N / 2 + 5,
+            *std::min(out_power, out_power + N));
   return out_power;
 }
 
@@ -50,6 +56,9 @@ detected_signal *find_signal_stack(double *out_power, size_t N,
       signal_found = true;
     }
     if (out_power[i] < treshhold && signal_found == true) {
+    }
+    if (signal_found == true && i + 1 == N - 1) {
+
       signal->borders.second = i;
       std::cout << "borders.second=" << i << std::endl;
       signal_found = false;
@@ -59,6 +68,7 @@ detected_signal *find_signal_stack(double *out_power, size_t N,
           band) {
         signal->is_wideband = false;
         std::cout << "isnt wide" << std::endl;
+        return signal;
       } else {
         signal->is_wideband = true;
         std::cout << "is wide" << std::endl;
@@ -74,7 +84,7 @@ std::vector<detected_signal *> find_signals(double *power, size_t N,
   std::cout << "in find_signals" << std::endl;
   std::vector<detected_signal *> result;
   double *current_power = power;
-  double current_N = N;
+  size_t current_N = N;
   double current_treshhold = treshhold_dB;
 
   double width = 0;
@@ -83,19 +93,19 @@ std::vector<detected_signal *> find_signals(double *power, size_t N,
   detected_signal *signal;
 
   while (signal != nullptr) {
+    std::cout << "current_N=" << current_N << std::endl;
+    std::cout << "offset=" << offset << std::endl;
     std::cout << "in loop" << std::endl;
 
     signal = find_signal_stack(current_power, current_N, current_treshhold,
                                band, nullptr);
     if (signal != nullptr) {
-      std::cout << "store signal" << std::endl;
+      std::cout << "store signal" << "\n\n\n" << std::endl;
       result.push_back(signal);
       width = signal->borders.second - signal->borders.first;
       offset = signal->borders.second;
       current_power += offset;
       current_N -= offset;
-      std::cout << "current_N=" << current_N << std::endl;
-      std::cout << "offset=" << offset << std::endl;
     } else {
       std::cout << "nullptr signal, end of arr" << std::endl;
     }
